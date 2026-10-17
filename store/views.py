@@ -68,52 +68,43 @@ def index(request):
         'current_category': str(category) if category else '',
     })
 
-@login_required(login_url='login')
-def vendor_dashboard(request):
-    @login_required
+
+@login_required
 def vendor_dashboard(request):
     # Only allow staff/dealers to post vehicles
     if not request.user.is_staff:
         return redirect('index')
-        
     if request.method == 'POST' and 'add_product' in request.POST:
-        # Build a rich description combining all the wizard details
+        # Extract vehicle fields from POST form
+        name = request.POST.get('name', '')
         make = request.POST.get('make', '')
         model = request.POST.get('model', '')
-        year = request.POST.get('year', '')
-        mileage = request.POST.get('mileage', '')
+        year = request.POST.get('year') or None
+        mileage = request.POST.get('mileage') or None
         price = request.POST.get('price') or 0
         body_type = request.POST.get('body_type', '')
         fuel_type = request.POST.get('fuel_type', '')
         transmission = request.POST.get('transmission', '')
-        engine_cc = request.POST.get('engine_cc', '')
+        engine_cc = request.POST.get('engine_cc') or None
         condition = request.POST.get('usage_condition', '')
-        
-        name = request.POST.get('name') or f"{year} {make} {model}".strip()
-        
-        detailed_description = f"""
-        Make: {make}
-        Model: {model}
-        Year: {year}
-        Mileage: {mileage} km
-        Body Type: {body_type}
-        Fuel: {fuel_type}
-        Transmission: {transmission}
-        Engine CC: {engine_cc}
-        Condition: {condition}
-        
-        {request.POST.get('description', '')}
-        """.strip()
+        detailed_description = request.POST.get('description', '').strip()
 
-        # Store the created product in a variable named 'product'
+        # Create Product listing with custom fees
         product = Product.objects.create(
-            name=name,
+            name=name or f"{year or ''} {make} {model}".strip(),
             price=price,
             description=detailed_description,
+            year=year,
+            mileage=mileage,
+            engine_cc=engine_cc,
+            fuel_type=fuel_type,
+            transmission=transmission,
             image_url=request.POST.get('image_url', ''),
+            inspection_fee=request.POST.get('inspection_fee', 0),
+            port_clearing_fee=request.POST.get('port_clearing_fee', 0),
         )
 
-        # 1. Handle Multiple Uploaded Image Files (up to 15 images)
+        # 1. Handle Multiple Uploaded Image Files
         images = request.FILES.getlist('images')
         for img in images:
             ProductImage.objects.create(product=product, image_file=img)
@@ -121,7 +112,6 @@ def vendor_dashboard(request):
         # 2. Handle Image URL Link if provided
         image_url = request.POST.get('image_url')
         if image_url:
-            # Connect image link if you have a field for it in ProductImage
             ProductImage.objects.create(product=product, image_url=image_url)
 
         return redirect('vendor_dashboard')
@@ -130,7 +120,7 @@ def vendor_dashboard(request):
         products = Product.objects.all().order_by('-id')
     except Exception:
         products = []
-        
+
     return render(request, 'store/dashboard.html', {'products': products})
 
 def product_detail(request, product_id):

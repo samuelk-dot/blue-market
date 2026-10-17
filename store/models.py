@@ -28,7 +28,17 @@ class Product(models.Model):
     transmission = models.CharField(max_length=20, choices=TRANSMISSION_CHOICES, default="automatic", null=True, blank=True)
     fuel_type = models.CharField(max_length=50, null=True, blank=True, help_text="e.g. Petrol, Diesel, Hybrid, Electric")
     running_cost_specs = models.TextField(null=True, blank=True, help_text="Detailed specs, fuel economy, service cost")
+    inspection_fee = models.DecimalField(max_digits=10, decimal_places=2, default=0.00, null=True, blank=True)
+    port_clearing_fee = models.DecimalField(max_digits=10, decimal_places=2, default=0.00, null=True, blank=True)
+    fob_price = models.DecimalField(max_digits=12, decimal_places=2, default=0.00, null=True, blank=True)
+    
+    @property
+    def stock_id(self):
+        return f"VNG-{1000 + self.id}"
 
+    @property
+    def total_price(self):
+        return (self.price or 0) + (self.inspection_fee or 0) + (self.port_clearing_fee or 0)
     image_url = models.URLField(max_length=1000, blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -98,7 +108,7 @@ class VehicleListing(models.Model):
             self.chassis_number,
             self.registration_number
         ])
-        
+
 # Model for up to 5 additional gallery images (File or URL)
 class ProductImage(models.Model):
     product = models.ForeignKey(Product, related_name='images', on_delete=models.CASCADE)
