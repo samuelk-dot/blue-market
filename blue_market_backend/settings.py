@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+import os
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -20,12 +21,12 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-res3b77vmmf4agc1k$f4zf_mdk4i+0dl1e^na45#1be@&)f)wp'
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', '')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.environ.get('DJANGO_DEBUG', 'false').lower() == 'true'
 
-ALLOWED_HOSTS = ['*']
+ALLOWED_HOSTS = [host.strip() for host in os.environ.get('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',') if host.strip()]
 
 
 # Application definition
@@ -128,10 +129,10 @@ EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST = 'smtp.gmail.com'
 EMAIL_PORT = 587
 EMAIL_USE_TLS = True
-EMAIL_HOST_USER = 'samuelkinguri13@gmail.com'        # Your Gmail address
-EMAIL_HOST_PASSWORD = '53mbv9'  # Google App Password
-DEFAULT_FROM_EMAIL = 'Vanguard Motors <samuelkinguri13@gmail.com>'
-ADMIN_ALERT_EMAIL = 'samuelkinguri13@gmail.com'      # Where you receive buyer alerts
+EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
+EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', EMAIL_HOST_USER)
+ADMIN_ALERT_EMAIL = os.environ.get('ADMIN_ALERT_EMAIL', EMAIL_HOST_USER)
 
 # Media Files (Uploaded Vehicle Photos)
 MEDIA_URL = '/media/'
@@ -139,29 +140,22 @@ MEDIA_ROOT = BASE_DIR / 'media'
 LOGIN_URL = 'login'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
-# Production Security & Trusted Origins
-DEBUG = True
-
-ALLOWED_HOSTS = [
-    'blue-market-sz8x.onrender.com',
-    'localhost',
-    '127.0.0.1',
-]
-
-# Tell Django to trust form posts from your live Render domain
+# Production security and trusted origins are configured through the environment.
 CSRF_TRUSTED_ORIGINS = [
-    'https://blue-market-sz8x.onrender.com',
+    origin.strip()
+    for origin in os.environ.get('DJANGO_CSRF_TRUSTED_ORIGINS', '').split(',')
+    if origin.strip()
 ]
 CLOUDINARY_STORAGE = {
-    'CLOUD_NAME': 'your_cloud_name',
-    'API_KEY': 'your_api_key',
-    'API_SECRET': 'your_api_secret',
+    'CLOUD_NAME': os.environ.get('CLOUDINARY_CLOUD_NAME', ''),
+    'API_KEY': os.environ.get('CLOUDINARY_API_KEY', ''),
+    'API_SECRET': os.environ.get('CLOUDINARY_API_SECRET', ''),
 }
 DEFAULT_FILE_STORAGE = 'cloudinary_storage.storage.MediaCloudinaryStorage'
 
-SECURE_SSL_REDIRECT = True
-SESSION_COOKIE_SECURE = True
-CSRF_COOKIE_SECURE = True
+SECURE_SSL_REDIRECT = not DEBUG
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
 
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'vendor_dashboard'
