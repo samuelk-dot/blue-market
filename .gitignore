@@ -6,3 +6,8 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Python and local database artifacts
+__pycache__/
+*.py[cod]
+db.sqlite3
